@@ -27982,7 +27982,7 @@ aaL:function aaL(a){this.a=a},
 NV:function NV(){},
 aaK:function aaK(){},
 aaJ:function aaJ(){},
-b37(){return A.rN().a_("version.json").k(0)},
+b37(){return A.rN().a_("app-version.json").k(0)},
 aCs(){var s=0,r=A.v(t.Cy),q,p=2,o=[],n,m,l,k,j,i,h,g,f
 var $async$aCs=A.w(function(a,b){if(a===1){o.push(b)
 s=p}for(;;)switch(s){case 0:p=4
