@@ -1,0 +1,62 @@
+name: Build preview
+
+# Rebuilds this preview site from mkareemhassan/hyper-home@accounts.
+# It only ever publishes to this repo's own Pages site, never to hyperhome-eg.com.
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: preview
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout hyper-home (accounts branch)
+        run: git clone --depth 1 -b accounts https://github.com/mkareemhassan/hyper-home.git src
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+      - name: Create web scaffold
+        working-directory: src
+        run: |
+          flutter create --org com.hyperhome --project-name hyper_home --platforms web scaffold_tmp
+          cp -r scaffold_tmp/web ./web
+          rm -rf scaffold_tmp
+      - name: Read app version
+        working-directory: src
+        run: |
+          v=$(sed -n 's/^version: *//p' pubspec.yaml | head -1)
+          echo "APP_VERSION_NAME=${v%%+*}" >> "$GITHUB_ENV"
+          echo "APP_VERSION_CODE=${v##*+}" >> "$GITHUB_ENV"
+      - run: flutter pub get
+        working-directory: src
+      - run: flutter analyze --no-fatal-infos --no-fatal-warnings
+        working-directory: src
+      - run: flutter build web --release --base-href "/hyper-home-preview/" --dart-define=APP_VERSION_CODE=$APP_VERSION_CODE --dart-define=APP_VERSION_NAME=$APP_VERSION_NAME
+        working-directory: src
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: src/build/web
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4
